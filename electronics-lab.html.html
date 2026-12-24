@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROBOT TEX — 3D Muhandislik laboratoriyasi</title>
+<style>
+:root{--bg:#081321;--panel:#101f31;--panel2:#14283d;--line:#233b53;--cyan:#28d7e5;--text:#eaf4ff;--muted:#8fa7bd;--green:#52df9a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,Segoe UI,Arial,sans-serif}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#0b1928;border-bottom:1px solid var(--line)}
+.brand{font-size:22px;font-weight:900;letter-spacing:1.5px;color:#fff}.brand span{color:var(--cyan)}.sub{color:var(--muted);font-size:11px;margin-top:3px}
+.actions{display:flex;gap:8px;align-items:center}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 13px;border-radius:8px;cursor:pointer}.btn.primary{background:#087f91;border-color:#16b8c8}.btn:hover{filter:brightness(1.18)}
+main{height:calc(100vh - 68px);display:grid;grid-template-columns:245px 1fr 260px;gap:0}
+aside{background:var(--panel);padding:15px;overflow:auto;border-right:1px solid var(--line)}aside.right{border-right:0;border-left:1px solid var(--line)}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#9eb8ce;margin:5px 0 13px}
+.search{width:100%;padding:10px;background:#091725;border:1px solid var(--line);border-radius:8px;color:white;margin-bottom:14px}
+.category{font-size:11px;color:var(--cyan);margin:17px 0 8px;text-transform:uppercase;font-weight:800}
+.parts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.part{background:#0b1a2a;border:1px solid #203a52;border-radius:9px;padding:10px 6px;text-align:center;cursor:grab;min-height:92px}.part:hover{border-color:var(--cyan);background:#10283b}.part .emoji{font-size:28px;display:block;margin-bottom:7px}.part b{font-size:11px}.part small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.workspace{position:relative;display:flex;flex-direction:column;min-width:0;background:radial-gradient(ellipse at 50% 42%,#15314a 0%,#0a1828 72%)}
+.toolbar{height:48px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px;padding:0 12px;background:#0c1b2b}.toolbar .spacer{flex:1}.hint{font-size:11px;color:var(--muted)}
+#stage{flex:1;min-height:0;position:relative}canvas{display:block;width:100%;height:100%}
+.status{height:35px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 13px;color:var(--muted);font-size:11px;background:#0b1928}
+.prop{padding:11px 0;border-bottom:1px solid var(--line)}.prop label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.prop input,.prop select{width:100%;padding:9px;background:#091725;border:1px solid var(--line);border-radius:7px;color:white}
+.empty{color:var(--muted);font-size:12px;line-height:1.6}.chip{display:inline-block;padding:4px 7px;border:1px solid var(--line);border-radius:5px;color:var(--cyan);font-size:10px;margin:3px 3px 3px 0}
+#toast{position:absolute;bottom:50px;left:50%;transform:translateX(-50%);background:#0d3444;border:1px solid #167f8b;border-radius:8px;padding:10px 15px;display:none;z-index:5}
+@media(max-width:850px){main{grid-template-columns:190px 1fr}.right{display:none}header{padding:0 12px}.hint{display:none}}
+@media(max-width:560px){main{grid-template-columns:1fr}aside.left{display:none}.brand{font-size:18px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">ROBOT <span>TEX</span></div><div class="sub">RAQAMLI MUHANDISLIK VA ROBOTOTEXNIKA LABORATORIYASI</div></div>
+<div class="actions"><button class="btn" id="newBtn">＋ Yangi loyiha</button><button class="btn" id="saveBtn">Saqlash</button><button class="btn primary" id="runBtn">▶ Simulyatsiya</button></div></header>
+<main>
+<aside class="left"><h3>Komponentlar kutubxonasi</h3><input class="search" id="search" placeholder="Komponent qidirish...">
+<div class="category">Mikrokontrollerlar</div><div class="parts">
+<div class="part" draggable="true" data-part="arduino"><span class="emoji">▰</span><b>Arduino UNO</b><small>ATmega328P</small></div>
+<div class="part" draggable="true" data-part="esp32"><span class="emoji">▰</span><b>ESP32</b><small>Wi-Fi / Bluetooth</small></div></div>
+<div class="category">Asosiy komponentlar</div><div class="parts">
+<div class="part" draggable="true" data-part="breadboard"><span class="emoji">▤</span><b>Breadboard</b><small>Ulash paneli</small></div>
+<div class="part" draggable="true" data-part="led"><span class="emoji">🔴</span><b>LED</b><small>Yorug‘lik diodi</small></div>
+<div class="part" draggable="true" data-part="resistor"><span class="emoji">▱</span><b>Rezistor</b><small>220 Ω</small></div>
+<div class="part" draggable="true" data-part="capacitor"><span class="emoji">║</span><b>Kondensator</b><small>100 µF</small></div></div>
+<div class="category">Sensorlar</div><div class="parts">
+<div class="part" draggable="true" data-part="ultrasonic"><span class="emoji">◉</span><b>HC-SR04</b><small>Masofa sensori</small></div>
+<div class="part" draggable="true" data-part="dht"><span class="emoji">▣</span><b>DHT11</b><small>Harorat/namlik</small></div></div>
+<div class="category">Harakat va displey</div><div class="parts">
+<div class="part" draggable="true" data-part="servo"><span class="emoji">⚙</span><b>Servo motor</b><small>SG90</small></div>
+<div class="part" draggable="true" data-part="motor"><span class="emoji">⚙</span><b>DC motor</b><small>6V</small></div>
+<div class="part" draggable="true" data-part="lcd"><span class="emoji">▰</span><b>LCD 16×2</b><small>I²C displey</small></div>
+<div class="part" draggable="true" data-part="rfid"><span class="emoji">▦</span><b>RFID RC522</b><small>Karta o‘quvchi</small></div></div>
+<div class="category">Ulash</div><div class="parts"><div class="part" draggable="true" data-part="wire"><span class="emoji">〰</span><b>Ulash simi</b><small>Jumper wire</small></div></div>
+</aside>
+<section class="workspace"><div class="toolbar"><button class="btn" id="homeView">⌂ Ko‘rinishni tiklash</button><button class="btn" id="deleteBtn">✕ O‘chirish</button><span class="spacer"></span><span class="hint">Sichqoncha: aylantirish • G‘ildirak: yaqinlashtirish • Komponentni sudrab tashlang</span></div>
+<div id="stage"></div><div class="status"><span id="statusText">Tayyor • 3D ish maydoni</span><span>ROBOT TEX · Dastlabki prototip</span></div><div id="toast"></div></section>
+<aside class="right"><h3>Komponent xususiyatlari</h3><div id="properties"><p class="empty">Ish maydonidagi komponentni tanlang. Uning nomi, parametrlari va joylashuvini shu yerda ko‘rishingiz mumkin.</p></div>
+<div class="category">Loyiha haqida</div><p class="empty">Bu boshlang‘ich 3D prototip. Keyingi bosqichlarda haqiqiy elektron simulyatsiya, kod muharriri, Arduino/ESP32 pinlari va AI Design ulanadi.</p>
+<div class="category">Tezkor ma’lumot</div><span class="chip">3D muhit</span><span class="chip">Drag & Drop</span><span class="chip">O‘zbek tili</span><span class="chip">Three.js</span></aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const stage=document.getElementById('stage'), scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1a2a);
+const camera=new THREE.PerspectiveCamera(45,stage.clientWidth/stage.clientHeight,.1,1000);camera.position.set(10,11,14);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);
+scene.add(new THREE.HemisphereLight(0xbddcff,0x243244,2));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(8,14,9);light.castShadow=true;scene.add(light);
+const grid=new THREE.GridHelper(24,24,0x2a647c,0x18344a);grid.position.y=-.04;scene.add(grid);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0x102235,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;scene.add(floor);
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let objects=[],selected=null,dragType=null;
+const mats={pcb:new THREE.MeshStandardMaterial({color:0x087b50,roughness:.55}),black:new THREE.MeshStandardMaterial({color:0x17212c,metalness:.35,roughness:.4}),metal:new THREE.MeshStandardMaterial({color:0xb8c6d1,metalness:.8,roughness:.25}),gold:new THREE.MeshStandardMaterial({color:0xc79b39,metalness:.8}),blue:new THREE.MeshStandardMaterial({color:0x176ca0}),red:new THREE.MeshStandardMaterial({color:0xd52d39,emissive:0x320000}),white:new THREE.MeshStandardMaterial({color:0xdce5e9}),screen:new THREE.MeshStandardMaterial({color:0x071b20,emissive:0x063d3d})};
+function box(g,x,y,z,sx,sy,sz,mat){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
+function cyl(g,x,y,z,r,h,mat,rot=0){let m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),mat);m.position.set(x,y,z);m.rotation.z=rot;m.castShadow=true;g.add(m);return m}
+function makePart(type){
+ let g=new THREE.Group();g.userData={type,name:names[type]||type};
+ if(type==='arduino'||type==='esp32'){
+  let esp=type==='esp32',w=esp?3.5:5.5,d=esp?2.1:3.1;
+  box(g,0,.18,0,w,.32,d,mats.pcb);
+  // USB connector, power jack, main IC and pin headers
+  box(g,-w*.38,.38,-d*.34,esp?.65:1.05,.35,.8,mats.metal);
+  box(g,.25,.39,0,esp?1.15:1.55,.25,esp?.85:1.15,mats.black);
+  box(g,.0,.36,d*.36,w*.28,.12,.42,mats.black);
+  for(let x=-w/2+.28;x<w/2-.15;x+=.25){cyl(g,x,.34,-d*.43,.055,.2,mats.gold);cyl(g,x,.34,d*.43,.055,.2,mats.gold)}
+  for(let z=-d/2+.25;z<d/2-.1;z+=.25){cyl(g,-w*.48,.34,z,.05,.18,mats.gold);cyl(g,w*.48,.34,z,.05,.18,mats.gold)}
+  if(esp){box(g,w*.25,.36,-d*.36,1.0,.08,.55,mats.metal);for(let i=0;i<5;i++)box(g,w*.25,.43,-d*.36+i*.09,.06,.04,.42,mats.white)}
+  else{cyl(g,w*.36,.4,d*.05,.38,.3,mats.black);box(g,-w*.28,.37,d*.08,.65,.16,.55,mats.black)}
+ }else if(type==='breadboard'){
+  box(g,0,.18,0,6.8,.35,4.2,mats.white);
+  for(let x=-3.1;x<=3.1;x+=.22)for(let z=-1.75;z<=1.75;z+=.22)cyl(g,x,.37,z,.035,.025,mats.black);
+  box(g,0,.365,0,6.3,.02,.12,mats.red);
+ }else if(type==='led'){
+  cyl(g,0,.45,0,.25,.5,new THREE.MeshStandardMaterial({color:0xe52c37,transparent:true,opacity:.88}));
+  let dome=new THREE.Mesh(new THREE.SphereGeometry(.25,24,16,0,Math.PI*2,0,Math.PI/2),mats.red);dome.position.y=.7;g.add(dome);
+  box(g,-.09,.08,0,.045,.65,.045,mats.metal);box(g,.09,.08,0,.045,.48,.045,mats.metal);
+ }else if(type==='resistor'){
+  box(g,0,.32,0,.75,.28,.3,new THREE.MeshStandardMaterial({color:0xd8c49b}));
+  for(let x of [-.2,0,.2])box(g,x,.47,0,.055,.025,.32,mats.red);
+  for(let x of [-.75,.75])box(g,x,.12,0,.65,.045,.045,mats.metal);
+ }else if(type==='capacitor'){
+  cyl(g,0,.48,0,.28,.65,mats.black);box(g,-.09,.1,0,.04,.5,.04,mats.metal);box(g,.09,.1,0,.04,.5,.04,mats.metal);
+ }else if(type==='ultrasonic'){
+  box(g,0,.25,0,2.3,.25,1.0,mats.blue);
+  for(let x of [-.65,.65]){cyl(g,x,.55,0,.42,.28,mats.metal);cyl(g,x,.71,0,.32,.06,mats.black)}
+  for(let x=-.8;x<=.8;x+=.25)cyl(g,x,.4,-.53,.045,.12,mats.gold);
+ }else if(type==='dht'){
+  box(g,0,.35,0,1.0,.8,.65,mats.blue);for(let x=-.3;x<=.3;x+=.2)box(g,x,.04,.0,.05,.6,.05,mats.metal);
+  for(let z=-.2;z<=.2;z+=.2)box(g,.51,.35,z,.03,.35,.04,mats.white);
+ }else if(type==='servo'){
+  box(g,0,.5,0,1.7,.9,1.2,mats.blue);cyl(g,0,1.05,0,.22,.25,mats.white);box(g,0,1.2,0,1.3,.08,.18,mats.white);
+  for(let x of [-.6,.6])cyl(g,x,.08,0,.12,.5,mats.metal);
+ }else if(type==='motor'){
+  cyl(g,0,.55,0,.58,1.5,mats.metal,Math.PI/2);cyl(g,0,1.35,0,.13,.7,mats.gold);
+ }else if(type==='lcd'){
+  box(g,0,.3,0,3.1,.55,1.65,mats.blue);box(g,0,.62,0,2.65,.08,1.1,mats.screen);
+  for(let i=0;i<16;i++)box(g,-1.15+i*.15,.68,-.12,.07,.02,.07,mats.green);
+ }else if(type==='rfid'){
+  box(g,0,.2,0,2.3,.3,1.6,mats.blue);
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)box(g,-.65+i*.65,.38,-.45+j*.45,.38,.03,.25,mats.black);
+  for(let i=0;i<8;i++)box(g,-.8+i*.22,.1,.9,.06,.35,.06,mats.gold);
+ }else if(type==='wire'){
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-1,.15,0),new THREE.Vector3(-.5,.65,0),new THREE.Vector3(.5,.65,0),new THREE.Vector3(1,.15,0)]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.045,8,false),new THREE.MeshStandardMaterial({color:0xe33d49})));
+ }
+ g.position.y=0;g.traverse(o=>{if(o.isMesh)o.userData.owner=g});scene.add(g);objects.push(g);select(g);return g;
+}
+const names={arduino:'Arduino UNO R3',esp32:'ESP32 DevKit',breadboard:'Breadboard',led:'LED diod',resistor:'Rezistor 220 Ω',capacitor:'Kondensator 100 µF',ultrasonic:'HC-SR04 ultratovush sensori',dht:'DHT11 harorat va namlik sensori',servo:'SG90 servo motor',motor:'DC motor',lcd:'LCD 16×2 displey',rfid:'RFID RC522 modul',wire:'Ulash simi'};
+function select(g){selected=g;document.getElementById('properties').innerHTML=g?`<div class="prop"><label>Komponent nomi</label><input id="pname" value="${g.userData.name}"></div><div class="prop"><label>X koordinata</label><input id="px" type="number" step=".1" value="${g.position.x.toFixed(2)}"></div><div class="prop"><label>Z koordinata</label><input id="pz" type="number" step=".1" value="${g.position.z.toFixed(2)}"></div><div class="prop"><label>Y aylanish (daraja)</label><input id="pr" type="number" value="${THREE.MathUtils.radToDeg(g.rotation.y).toFixed(0)}"></div><p class="empty">Model 3D shaklda. Uni ish maydonida sichqoncha bilan tanlang va ko‘rinishni aylantiring.</p>`:`<p class="empty">Komponent tanlanmagan.</p>`;
+ if(g){['pname','px','pz','pr'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{if(id==='pname')g.userData.name=e.target.value;if(id==='px')g.position.x=+e.target.value;if(id==='pz')g.position.z=+e.target.value;if(id==='pr')g.rotation.y=THREE.MathUtils.degToRad(+e.target.value)}))}
+}
+function pointer(e){const r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera)}
+renderer.domElement.addEventListener('pointerdown',e=>{pointer(e);const hits=ray.intersectObjects(scene.children,true);let g=null;for(const h of hits){if(h.object.userData.owner){g=h.object.userData.owner;break}}select(g);});
+document.querySelectorAll('.part').forEach(el=>{el.addEventListener('dragstart',e=>{dragType=el.dataset.part;e.dataTransfer.setData('text/plain',dragType)});el.addEventListener('click',()=>{makePart(el.dataset.part);toast(names[el.dataset.part]+' ish maydoniga qo‘shildi')})});
+stage.addEventListener('dragover',e=>e.preventDefault());stage.addEventListener('drop',e=>{e.preventDefault();let t=e.dataTransfer.getData('text/plain')||dragType;if(!t)return;const r=renderer.domElement.getBoundingClientRect();const x=((e.clientX-r.left)/r.width)*2-1,y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(new THREE.Vector2(x,y),camera);const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);let p=new THREE.Vector3();ray.ray.intersectPlane(plane,p);let g=makePart(t);g.position.set(Math.round(p.x*2)/2,0,Math.round(p.z*2)/2);toast(names[t]+' joylashtirildi')});
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',1900)}
+document.getElementById('deleteBtn').onclick=()=>{if(selected){scene.remove(selected);objects=objects.filter(o=>o!==selected);select(null);toast('Komponent o‘chirildi')}};
+document.getElementById('homeView').onclick=()=>{camera.position.set(10,11,14);controls.target.set(0,0,0);controls.update()};
+document.getElementById('newBtn').onclick=()=>{objects.forEach(o=>scene.remove(o));objects=[];select(null);toast('Yangi loyiha boshlandi')};
+document.getElementById('saveBtn').onclick=()=>{let data=objects.map(o=>({type:o.userData.type,name:o.userData.name,position:o.position.toArray(),rotation:o.rotation.toArray()}));let blob=new Blob([JSON.stringify({project:'ROBOT TEX',components:data},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='robot-tex-loyiha.json';a.click();URL.revokeObjectURL(a.href);toast('Loyiha JSON formatida saqlandi')};
+document.getElementById('runBtn').onclick=()=>toast('Demo rejim: to‘liq elektr simulyatsiyasi keyingi bosqichda ulanadi');
+document.getElementById('search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();document.querySelectorAll('.part').forEach(p=>p.style.display=p.innerText.toLowerCase().includes(q)?'block':'none')});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+new ResizeObserver(()=>{let w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}).observe(stage);
+makePart('arduino').position.set(-1,0,0);makePart('breadboard').position.set(3,0,0);
+</script></body></html>
