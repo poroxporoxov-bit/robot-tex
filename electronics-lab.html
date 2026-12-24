@@ -77,8 +77,8 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#9eb8ce;marg
 <div class="part" draggable="true" data-part="wire"><span class="emoji">〰</span><b>Ulash simi</b><small>Jumper wire</small></div>
 </div>
 </aside>
-<section class="workspace"><div class="toolbar"><button class="btn" id="homeView">⌂ Ko‘rinishni tiklash</button><button class="btn" id="deleteBtn">✕ O‘chirish</button><span class="spacer"></span><span class="hint">Sichqoncha: aylantirish • G‘ildirak: yaqinlashtirish • Komponentni sudrab tashlang</span></div>
-<div id="stage"></div><div class="status"><span id="statusText">Tayyor • 3D ish maydoni</span><span>ROBOT TEX · Dastlabki prototip</span></div><div id="toast"></div></section>
+<section class="workspace"><div class="toolbar"><button class="btn" id="homeView">⌂ Ko‘rinishni tiklash</button><button class="btn" id="deleteBtn">✕ O‘chirish</button><button class="btn" id="wireModeBtn">⌁ Sim ulash</button><button class="btn" id="cancelWireBtn">Bekor qilish</button><span class="spacer"></span><span class="hint">Sim ulash: tugmani bosing, 1-komponent pinini, keyin 2-komponent pinini tanlang.</span></div>
+<div id="stage"></div><div class="status"><span id="statusText">Tayyor • 3D ish maydoni</span><span id="wireStatus">ROBOT TEX · Simlar: 0</span></div><div id="toast"></div></section>
 <aside class="right"><h3>Komponent xususiyatlari</h3><div id="properties"><p class="empty">Ish maydonidagi komponentni tanlang. Uning nomi, parametrlari va joylashuvini shu yerda ko‘rishingiz mumkin.</p></div>
 <div class="category">Loyiha haqida</div><p class="empty">Arduino UNO va breadboard uchun CC0 litsenziyali real o‘lchamdagi GLB modellar yuklanadi. Qolgan komponentlar rangli 3D modellardir. Elektr simulyatsiyasi va Arduino kodini bajarish keyingi bosqichda ulanadi.</p>
 <div class="category">Tezkor ma’lumot</div><span class="chip">3D muhit</span><span class="chip">Drag & Drop</span><span class="chip">O‘zbek tili</span><span class="chip">Three.js</span><span class="chip">Real GLB</span></aside>
@@ -98,6 +98,7 @@ scene.add(new THREE.HemisphereLight(0xbddcff,0x243244,2));const light=new THREE.
 const grid=new THREE.GridHelper(24,24,0x2a647c,0x18344a);grid.position.y=-.04;scene.add(grid);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0x102235,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;scene.add(floor);
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let objects=[],selected=null,dragType=null;
+let wireMode=false,pendingWire=null,wires=[];const wireColors=[0xe34a55,0x287ee8,0xe5b83e,0x36c78b,0xe8e8e8];let wireColorIndex=0;
 const mats={pcb:new THREE.MeshStandardMaterial({color:0x087b50,roughness:.55}),black:new THREE.MeshStandardMaterial({color:0x17212c,metalness:.35,roughness:.4}),metal:new THREE.MeshStandardMaterial({color:0xb8c6d1,metalness:.8,roughness:.25}),gold:new THREE.MeshStandardMaterial({color:0xc79b39,metalness:.8}),blue:new THREE.MeshStandardMaterial({color:0x176ca0}),red:new THREE.MeshStandardMaterial({color:0xd52d39,emissive:0x320000}),white:new THREE.MeshStandardMaterial({color:0xdce5e9}),screen:new THREE.MeshStandardMaterial({color:0x071b20,emissive:0x063d3d})};
 function box(g,x,y,z,sx,sy,sz,mat){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
 function cyl(g,x,y,z,r,h,mat,rot=0){let m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),mat);m.position.set(x,y,z);m.rotation.z=rot;m.castShadow=true;g.add(m);return m}
@@ -259,14 +260,35 @@ function select(g){selected=g;document.getElementById('properties').innerHTML=g?
  if(g){['pname','px','pz','pr'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{if(id==='pname')g.userData.name=e.target.value;if(id==='px')g.position.x=+e.target.value;if(id==='pz')g.position.z=+e.target.value;if(id==='pr')g.rotation.y=THREE.MathUtils.degToRad(+e.target.value)}))}
 }
 function pointer(e){const r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera)}
-renderer.domElement.addEventListener('pointerdown',e=>{pointer(e);const hits=ray.intersectObjects(scene.children,true);let g=null;for(const h of hits){if(h.object.userData.owner){g=h.object.userData.owner;break}}select(g);});
+function removeWire(w){scene.remove(w.group);w.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});wires=wires.filter(x=>x!==w);document.getElementById('wireStatus').textContent='ROBOT TEX · Simlar: '+wires.length}
+function makeWire(a,b,color=wireColors[wireColorIndex++%wireColors.length]){
+ const start=a.point.clone(),end=b.point.clone();start.y=Math.max(start.y,.22);end.y=Math.max(end.y,.22);
+ const mid=start.clone().add(end).multiplyScalar(.5);mid.y+=Math.max(.45,start.distanceTo(end)*.18);
+ const curve=new THREE.CatmullRomCurve3([start,mid,end]);
+ const group=new THREE.Group();const material=new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.18});
+ group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,36,.035,8,false),material));
+ for(const p of [start,end]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),new THREE.MeshStandardMaterial({color:0xc8d4dc,metalness:.7,roughness:.25}));cap.position.copy(p);group.add(cap)}
+ scene.add(group);const w={group,aId:a.owner.uuid,bId:b.owner.uuid,aPoint:start.toArray(),bPoint:end.toArray(),color};wires.push(w);document.getElementById('wireStatus').textContent='ROBOT TEX · Simlar: '+wires.length;return w;
+}
+function handleWirePick(hit,owner){
+ if(!owner){toast('Simni komponentning piniga yaqin joydan tanlang');return}
+ if(!pendingWire){pendingWire={owner,point:hit.point.clone()};toast(owner.userData.name+' tanlandi. Endi ikkinchi komponent pinini tanlang.');return}
+ if(pendingWire.owner===owner){toast('Ulash uchun boshqa komponentni tanlang');return}
+ makeWire(pendingWire,{owner,point:hit.point.clone()});pendingWire=null;toast('Sim ulandi. Yana ulash uchun boshqa pinlarni tanlang.');
+}
+renderer.domElement.addEventListener('pointerdown',e=>{pointer(e);const hits=ray.intersectObjects(objects,true);let hit=null,owner=null;for(const h of hits){if(h.object.userData.owner){hit=h;owner=h.object.userData.owner;break}}
+ if(wireMode){handleWirePick(hit,owner);return}
+ select(owner);
+});
 document.querySelectorAll('.part').forEach(el=>{el.addEventListener('dragstart',e=>{dragType=el.dataset.part;e.dataTransfer.setData('text/plain',dragType)});el.addEventListener('click',()=>{makePart(el.dataset.part);toast(names[el.dataset.part]+' ish maydoniga qo‘shildi')})});
 stage.addEventListener('dragover',e=>e.preventDefault());stage.addEventListener('drop',e=>{e.preventDefault();let t=e.dataTransfer.getData('text/plain')||dragType;if(!t)return;const r=renderer.domElement.getBoundingClientRect();const x=((e.clientX-r.left)/r.width)*2-1,y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(new THREE.Vector2(x,y),camera);const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);let p=new THREE.Vector3();ray.ray.intersectPlane(plane,p);let g=makePart(t);g.position.set(Math.round(p.x*2)/2,0,Math.round(p.z*2)/2);toast(names[t]+' joylashtirildi')});
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',1900)}
-document.getElementById('deleteBtn').onclick=()=>{if(selected){scene.remove(selected);objects=objects.filter(o=>o!==selected);select(null);toast('Komponent o‘chirildi')}};
+document.getElementById('wireModeBtn').onclick=()=>{wireMode=!wireMode;pendingWire=null;document.getElementById('wireModeBtn').style.background=wireMode?'#087f91':'';renderer.domElement.style.cursor=wireMode?'crosshair':'grab';toast(wireMode?'Sim ulash rejimi: birinchi komponent pinini tanlang':'Oddiy tanlash rejimi')};
+document.getElementById('cancelWireBtn').onclick=()=>{pendingWire=null;wireMode=false;document.getElementById('wireModeBtn').style.background='';renderer.domElement.style.cursor='grab';toast('Sim ulash bekor qilindi')};
+document.getElementById('deleteBtn').onclick=()=>{if(selected){const id=selected.uuid;wires.filter(w=>w.aId===id||w.bId===id).slice().forEach(removeWire);scene.remove(selected);objects=objects.filter(o=>o!==selected);select(null);toast('Komponent va unga tegishli simlar o‘chirildi')}};
 document.getElementById('homeView').onclick=()=>{camera.position.set(10,11,14);controls.target.set(0,0,0);controls.update()};
-document.getElementById('newBtn').onclick=()=>{objects.forEach(o=>scene.remove(o));objects=[];select(null);toast('Yangi loyiha boshlandi')};
-document.getElementById('saveBtn').onclick=()=>{let data=objects.map(o=>({type:o.userData.type,name:o.userData.name,position:o.position.toArray(),rotation:o.rotation.toArray()}));let blob=new Blob([JSON.stringify({project:'ROBOT TEX',components:data},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='robot-tex-loyiha.json';a.click();URL.revokeObjectURL(a.href);toast('Loyiha JSON formatida saqlandi')};
+document.getElementById('newBtn').onclick=()=>{objects.forEach(o=>scene.remove(o));objects=[];wires.slice().forEach(removeWire);pendingWire=null;select(null);toast('Yangi loyiha boshlandi')};
+document.getElementById('saveBtn').onclick=()=>{let data=objects.map(o=>({id:o.uuid,type:o.userData.type,name:o.userData.name,position:o.position.toArray(),rotation:o.rotation.toArray()}));let wireData=wires.map(w=>({from:w.aId,to:w.bId,start:w.aPoint,end:w.bPoint,color:w.color}));let blob=new Blob([JSON.stringify({project:'ROBOT TEX',components:data,wires:wireData},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='robot-tex-loyiha.json';a.click();URL.revokeObjectURL(a.href);toast('Komponentlar va simlar JSON formatida saqlandi')};
 document.getElementById('runBtn').onclick=()=>toast('Demo rejim: to‘liq elektr simulyatsiyasi keyingi bosqichda ulanadi');
 document.getElementById('search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();document.querySelectorAll('.part').forEach(p=>p.style.display=p.innerText.toLowerCase().includes(q)?'block':'none')});
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
