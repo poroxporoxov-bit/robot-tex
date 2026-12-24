@@ -47,7 +47,35 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#9eb8ce;marg
 <div class="part" draggable="true" data-part="motor"><span class="emoji">⚙</span><b>DC motor</b><small>6V</small></div>
 <div class="part" draggable="true" data-part="lcd"><span class="emoji">▰</span><b>LCD 16×2</b><small>I²C displey</small></div>
 <div class="part" draggable="true" data-part="rfid"><span class="emoji">▦</span><b>RFID RC522</b><small>Karta o‘quvchi</small></div></div>
-<div class="category">Ulash</div><div class="parts"><div class="part" draggable="true" data-part="wire"><span class="emoji">〰</span><b>Ulash simi</b><small>Jumper wire</small></div></div>
+<div class="category">Kirish qurilmalari</div><div class="parts">
+<div class="part" draggable="true" data-part="button"><span class="emoji">●</span><b>Tugma</b><small>Push button</small></div>
+<div class="part" draggable="true" data-part="pot"><span class="emoji">◉</span><b>Potensiometr</b><small>10 kΩ</small></div>
+<div class="part" draggable="true" data-part="joystick"><span class="emoji">✣</span><b>Joystick</b><small>2 o‘qli</small></div>
+<div class="part" draggable="true" data-part="keypad"><span class="emoji">▦</span><b>Keypad</b><small>4×4 klaviatura</small></div>
+</div>
+<div class="category">Qo‘shimcha sensorlar</div><div class="parts">
+<div class="part" draggable="true" data-part="pir"><span class="emoji">◉</span><b>PIR HC-SR501</b><small>Harakat sensori</small></div>
+<div class="part" draggable="true" data-part="ldr"><span class="emoji">☼</span><b>LDR</b><small>Yorug‘lik sensori</small></div>
+<div class="part" draggable="true" data-part="ir"><span class="emoji">◉</span><b>IR sensor</b><small>Infraqizil</small></div>
+<div class="part" draggable="true" data-part="gas"><span class="emoji">▣</span><b>MQ-2</b><small>Gaz sensori</small></div>
+<div class="part" draggable="true" data-part="soil"><span class="emoji">♧</span><b>Tuproq namligi</b><small>Soil sensor</small></div>
+<div class="part" draggable="true" data-part="rain"><span class="emoji">▤</span><b>Yomg‘ir sensori</b><small>Rain module</small></div>
+</div>
+<div class="category">Chiqish qurilmalari</div><div class="parts">
+<div class="part" draggable="true" data-part="buzzer"><span class="emoji">◖</span><b>Buzzer</b><small>Ovoz signal</small></div>
+<div class="part" draggable="true" data-part="oled"><span class="emoji">▰</span><b>OLED 0.96</b><small>I²C displey</small></div>
+<div class="part" draggable="true" data-part="stepper"><span class="emoji">⚙</span><b>Stepper motor</b><small>28BYJ-48</small></div>
+<div class="part" draggable="true" data-part="driver"><span class="emoji">▣</span><b>L298N</b><small>Motor drayver</small></div>
+<div class="part" draggable="true" data-part="relay"><span class="emoji">▣</span><b>Relay 5V</b><small>Rele moduli</small></div>
+<div class="part" draggable="true" data-part="fan"><span class="emoji">✥</span><b>Ventilyator</b><small>DC fan</small></div>
+</div>
+<div class="category">Elektr ta’minoti va elementlar</div><div class="parts">
+<div class="part" draggable="true" data-part="battery"><span class="emoji">▰</span><b>Batareya</b><small>9V manba</small></div>
+<div class="part" draggable="true" data-part="diode"><span class="emoji">▶</span><b>Diod</b><small>1N4007</small></div>
+<div class="part" draggable="true" data-part="transistor"><span class="emoji">♧</span><b>Tranzistor</b><small>NPN BC547</small></div>
+<div class="part" draggable="true" data-part="mosfet"><span class="emoji">♧</span><b>MOSFET</b><small>IRF520</small></div>
+<div class="part" draggable="true" data-part="wire"><span class="emoji">〰</span><b>Ulash simi</b><small>Jumper wire</small></div>
+</div>
 </aside>
 <section class="workspace"><div class="toolbar"><button class="btn" id="homeView">⌂ Ko‘rinishni tiklash</button><button class="btn" id="deleteBtn">✕ O‘chirish</button><span class="spacer"></span><span class="hint">Sichqoncha: aylantirish • G‘ildirak: yaqinlashtirish • Komponentni sudrab tashlang</span></div>
 <div id="stage"></div><div class="status"><span id="statusText">Tayyor • 3D ish maydoni</span><span>ROBOT TEX · Dastlabki prototip</span></div><div id="toast"></div></section>
@@ -178,6 +206,30 @@ function makePart(type){
   const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-1,.12,0),new THREE.Vector3(-.65,.55,0),new THREE.Vector3(0,.72,0),new THREE.Vector3(.65,.55,0),new THREE.Vector3(1,.12,0)]);
   g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,.045,10,false),new THREE.MeshStandardMaterial({color:0xe33d49,metalness:.12})));
   for(let x of [-1,1])cyl(g,x,.12,0,.07,.18,mats.metal);
+ }else{
+  // Umumiy realistik modul korpusi va turiga mos ko‘rinadigan elementlar
+  const sensor=['pir','ldr','ir','gas','soil','rain','button','pot','joystick','keypad'].includes(type);
+  const boardMat=type==='battery'?mats.black:mats.blue;
+  const w=type==='keypad'?2.5:(type==='battery'?1.15:1.8),d=type==='keypad'?2.0:(type==='battery'?.65:1.25);
+  box(g,0,.18,0,w,.3,d,boardMat);
+  if(type==='button'){cyl(g,0,.48,0,.34,.34,mats.red);cyl(g,0,.67,0,.25,.08,mats.red);for(let x of [-.55,.55])box(g,x,.04,0,.07,.32,.07,mats.gold)}
+  else if(type==='pot'){cyl(g,0,.42,0,.36,.28,mats.black);cyl(g,0,.62,0,.28,.15,mats.metal);let knob=cyl(g,0,.75,0,.13,.16,mats.black);box(g,0,.84,0,.035,.08,.2,mats.white);for(let x of [-.4,0,.4])box(g,x,.02,0,.06,.3,.06,mats.gold)}
+  else if(type==='joystick'){box(g,0,.42,0,.8,.25,.8,mats.black);cyl(g,0,.72,0,.22,.38,mats.metal);cyl(g,0,.96,0,.29,.18,mats.black);for(let x of [-.5,.5])box(g,x,.03,0,.06,.28,.06,mats.gold)}
+  else if(type==='keypad'){for(let r=0;r<4;r++)for(let q=0;q<4;q++){box(g,-.78+q*.52,.39,-.58+r*.38,.38,.12,.27,mats.black);cyl(g,-.78+q*.52,.47,-.58+r*.38,.09,.06,mats.white)}}
+  else if(type==='pir'){cyl(g,0,.48,0,.48,.35,mats.white);let dome=new THREE.Mesh(new THREE.SphereGeometry(.42,24,16),new THREE.MeshStandardMaterial({color:0xdce5e9,transparent:true,opacity:.55}));dome.position.set(0,.68,0);g.add(dome)}
+  else if(type==='ldr'){cyl(g,0,.48,0,.32,.22,new THREE.MeshStandardMaterial({color:0xd5a34a}));for(let i=0;i<5;i++)box(g,-.2+i*.1,.61,0,.025,.025,.42,mats.metal)}
+  else if(type==='ir'||type==='gas'){for(let x of [-.4,.4]){cyl(g,x,.48,0,.22,.38,mats.black);cyl(g,x,.69,0,.15,.06,type==='ir'?mats.red:mats.metal)}}
+  else if(type==='soil'||type==='rain'){box(g,0,.38,0,.42,.12,.8,mats.metal);for(let x of [-.13,.13])box(g,x,.04,0,.06,.65,.06,mats.gold);if(type==='rain')for(let x=-.3;x<=.3;x+=.12)box(g,x,.46,0,.045,.025,.65,mats.gold)}
+  else if(type==='buzzer'){cyl(g,0,.42,0,.48,.42,mats.black);cyl(g,0,.65,0,.34,.05,mats.metal);cyl(g,0,.68,0,.08,.02,mats.black)}
+  else if(type==='oled'){box(g,0,.48,0,1.65,.12,1.05,mats.black);box(g,0,.56,0,1.4,.025,.78,mats.screen);for(let r=0;r<4;r++)for(let q=0;q<12;q++)box(g,-.55+q*.1,.58,-.27+r*.17,.045,.01,.07,mats.green)}
+  else if(type==='stepper'){cyl(g,0,.48,0,.62,.72,mats.metal);cyl(g,0,.91,0,.13,.55,mats.gold);box(g,0,.1,.48,.45,.18,.2,mats.black)}
+  else if(type==='driver'||type==='relay'){box(g,0,.43,0,.72,.35,.65,mats.black);for(let x of [-.6,.6])for(let z of [-.35,.35])box(g,x,.08,z,.12,.22,.12,mats.gold);if(type==='relay')box(g,0,.7,0,.85,.38,.7,new THREE.MeshStandardMaterial({color:0x167cbd}))}
+  else if(type==='fan'){cyl(g,0,.45,0,.58,.24,mats.black);for(let i=0;i<5;i++){let a=i*Math.PI*2/5;let blade=box(g,Math.cos(a)*.25,.62,Math.sin(a)*.25,.22,.08,.58,mats.blue);blade.rotation.y=-a}}
+  else if(type==='battery'){box(g,0,.42,0,1.05,.62,.55,mats.black);cyl(g,-.28,.78,0,.12,.12,mats.red);cyl(g,.28,.78,0,.12,.12,mats.metal);label(g,'9V',0,.75,.29,.48,.16,'#ffffff','transparent')}
+  else if(type==='diode'){cyl(g,0,.4,0,.14,.9,mats.black,Math.PI/2);for(let x of [-.65,.65])cyl(g,x,.4,0,.025,.5,mats.metal,Math.PI/2);box(g,.18,.4,0,.035,.27,.3,mats.metal)}
+  else if(type==='transistor'||type==='mosfet'){let body=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),mats.black);body.scale.set(1,.65,.75);body.position.y=.5;g.add(body);for(let x of [-.22,0,.22])box(g,x,.03,0,.045,.65,.045,mats.metal)}
+  for(let x=-w/2+.2;x<=w/2-.1;x+=.4){box(g,x,.32,-d/2+.06,.07,.13,.08,mats.black);box(g,x,.32,d/2-.06,.07,.13,.08,mats.black)}
+  label(g,(names[type]||type).slice(0,18),0,.36,d/2-.02,Math.min(w*.8,1.5),.13,'#eaf5ff','transparent');
  }
  g.position.y=0;g.traverse(o=>{if(o.isMesh)o.userData.owner=g});scene.add(g);objects.push(g);select(g);if(type==='arduino'||type==='breadboard')loadRealModel(g,type);return g;
 }
@@ -202,7 +254,7 @@ function loadRealModel(holder,type){
   toast((names[type]||type)+' — real 3D model yuklandi');
  },undefined,err=>{console.warn('Real model yuklanmadi, mahalliy 3D model ishlatiladi:',err);});
 }
-const names={arduino:'Arduino UNO R3',esp32:'ESP32 DevKit',breadboard:'Breadboard',led:'LED diod',resistor:'Rezistor 220 Ω',capacitor:'Kondensator 100 µF',ultrasonic:'HC-SR04 ultratovush sensori',dht:'DHT11 harorat va namlik sensori',servo:'SG90 servo motor',motor:'DC motor',lcd:'LCD 16×2 displey',rfid:'RFID RC522 modul',wire:'Ulash simi'};
+const names={arduino:'Arduino UNO R3',esp32:'ESP32 DevKit',breadboard:'Breadboard',led:'LED diod',resistor:'Rezistor 220 Ω',capacitor:'Kondensator 100 µF',ultrasonic:'HC-SR04 ultratovush sensori',dht:'DHT11 harorat va namlik sensori',servo:'SG90 servo motor',motor:'DC motor',lcd:'LCD 16×2 displey',rfid:'RFID RC522 modul',wire:'Ulash simi',button:'Tugma (Push Button)',pot:'Potensiometr 10 kΩ',joystick:'Joystick moduli',keypad:'Keypad 4×4',pir:'PIR HC-SR501 harakat sensori',ldr:'LDR yorug‘lik sensori',ir:'IR infraqizil sensor',gas:'MQ-2 gaz sensori',soil:'Tuproq namligi sensori',rain:'Yomg‘ir sensori',buzzer:'Buzzer',oled:'OLED 0.96 displey',stepper:'28BYJ-48 stepper motor',driver:'L298N motor drayver',relay:'5V rele moduli',fan:'DC ventilyator',battery:'9V batareya',diode:'1N4007 diod',transistor:'NPN BC547 tranzistor',mosfet:'IRF520 MOSFET'};
 function select(g){selected=g;document.getElementById('properties').innerHTML=g?`<div class="prop"><label>Komponent nomi</label><input id="pname" value="${g.userData.name}"></div><div class="prop"><label>X koordinata</label><input id="px" type="number" step=".1" value="${g.position.x.toFixed(2)}"></div><div class="prop"><label>Z koordinata</label><input id="pz" type="number" step=".1" value="${g.position.z.toFixed(2)}"></div><div class="prop"><label>Y aylanish (daraja)</label><input id="pr" type="number" value="${THREE.MathUtils.radToDeg(g.rotation.y).toFixed(0)}"></div><p class="empty">Model 3D shaklda. Uni ish maydonida sichqoncha bilan tanlang va ko‘rinishni aylantiring.</p>`:`<p class="empty">Komponent tanlanmagan.</p>`;
  if(g){['pname','px','pz','pr'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{if(id==='pname')g.userData.name=e.target.value;if(id==='px')g.position.x=+e.target.value;if(id==='pz')g.position.z=+e.target.value;if(id==='pr')g.rotation.y=THREE.MathUtils.degToRad(+e.target.value)}))}
 }
