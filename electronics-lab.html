@@ -261,7 +261,7 @@ function loadRealModel(holder,type){
   if(!size.x||!size.y||!size.z)return;
   const scale=cfg.width/size.x;model.scale.setScalar(scale);
   const scaledBounds=new THREE.Box3().setFromObject(model);model.position.y-=scaledBounds.min.y;
-  while(holder.children.length){const child=holder.children[0];holder.remove(child);if(child.geometry)child.geometry.dispose();}
+  for(const child of [...holder.children]){if(child.userData.isTerminal)continue;holder.remove(child);if(child.geometry)child.geometry.dispose();}
   holder.add(model);holder.userData.realModel=true;holder.userData.credit=cfg.credit;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.owner=holder;if(o.material){o.material.side=THREE.DoubleSide;}}});
   if(selected===holder)select(holder);
