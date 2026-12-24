@@ -232,6 +232,19 @@ function makePart(type){
   for(let x=-w/2+.2;x<=w/2-.1;x+=.4){box(g,x,.32,-d/2+.06,.07,.13,.08,mats.black);box(g,x,.32,d/2-.06,.07,.13,.08,mats.black)}
   label(g,(names[type]||type).slice(0,18),0,.36,d/2-.02,Math.min(w*.8,1.5),.13,'#eaf5ff','transparent');
  }
+ // Har bir detal uchun bosib tanlanadigan elektr kontakt nuqtalari
+ const terminalMat=new THREE.MeshStandardMaterial({color:0xf4c44e,metalness:.72,roughness:.22,emissive:0x49320a});
+ function terminal(x,y,z,r=.075){const t=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),terminalMat);t.position.set(x,y,z);t.userData.isTerminal=true;t.userData.owner=g;g.add(t)}
+ if(type==='arduino'||type==='esp32'){
+  const esp=type==='esp32',w=esp?3.65:5.5,d=esp?2.25:3.15,count=esp?15:14,step=esp?.22:.25;
+  for(let i=0;i<count;i++){const x=(i-(count-1)/2)*step;terminal(x,.44,-d*.43,.065);terminal(x,.44,d*.43,.065)}
+ }else if(type==='breadboard'){
+  for(let x=-3.25;x<=3.25;x+=.25){for(let row=0;row<5;row++)for(let side of [-1,1])terminal(x,.385,side*(.52+row*.22),.045);for(let side of [-1,1]){terminal(x,.385,side*1.92,.045);terminal(x,.385,side*2.12,.045)}}
+ }else{
+  const count=type==='keypad'?8:(type==='lcd'||type==='oled'||type==='rfid'?4:(type==='ultrasonic'?4:(type==='servo'||type==='dht'?3:2)));
+  const width=type==='keypad'?2.5:2;
+  for(let i=0;i<count;i++){const x=(i-(count-1)/2)*Math.min(.24,width/(count+1));terminal(x,.38,-.64,.07)}
+ }
  g.position.y=0;g.traverse(o=>{if(o.isMesh)o.userData.owner=g});scene.add(g);objects.push(g);select(g);if(type==='arduino'||type==='breadboard')loadRealModel(g,type);return g;
 }
 
@@ -277,7 +290,7 @@ function handleWirePick(hit,owner){
  makeWire(pendingWire,{owner,point:hit.point.clone()});pendingWire=null;toast('Sim ulandi. Yana ulash uchun boshqa pinlarni tanlang.');
 }
 renderer.domElement.addEventListener('pointerdown',e=>{pointer(e);const hits=ray.intersectObjects(objects,true);let hit=null,owner=null;for(const h of hits){if(h.object.userData.owner){hit=h;owner=h.object.userData.owner;break}}
- if(wireMode){handleWirePick(hit,owner);return}
+ if(wireMode){const terminalHit=hits.find(h=>h.object.userData.isTerminal&&h.object.userData.owner);if(terminalHit)handleWirePick(terminalHit,terminalHit.object.userData.owner);else toast('Simni ulash uchun sariq kontakt nuqtasini aniq bosing');return}
  select(owner);
 });
 document.querySelectorAll('.part').forEach(el=>{el.addEventListener('dragstart',e=>{dragType=el.dataset.part;e.dataTransfer.setData('text/plain',dragType)});el.addEventListener('click',()=>{makePart(el.dataset.part);toast(names[el.dataset.part]+' ish maydoniga qo‘shildi')})});
