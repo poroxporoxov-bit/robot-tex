@@ -276,7 +276,7 @@ function pointer(e){const r=renderer.domElement.getBoundingClientRect();mouse.x=
 function removeWire(w){scene.remove(w.group);w.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});wires=wires.filter(x=>x!==w);document.getElementById('wireStatus').textContent='ROBOT TEX · Simlar: '+wires.length}
 function wireWorldPoint(owner,local){const p=local.clone();owner.localToWorld(p);p.y=Math.max(p.y,.22);return p}
 function drawWire(w,start,end){
- w.group.clear();
+ w.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});w.group.clear();
  const mid=start.clone().add(end).multiplyScalar(.5);mid.y+=Math.max(.45,start.distanceTo(end)*.18);
  const curve=new THREE.CatmullRomCurve3([start,mid,end]);
  const material=new THREE.MeshStandardMaterial({color:w.color,roughness:.3,metalness:.18});
