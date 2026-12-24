@@ -55,10 +55,13 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#9eb8ce;marg
 <div class="category">Loyiha haqida</div><p class="empty">Arduino UNO va breadboard uchun CC0 litsenziyali real o‘lchamdagi GLB modellar yuklanadi. Qolgan komponentlar rangli 3D modellardir. Elektr simulyatsiyasi va Arduino kodini bajarish keyingi bosqichda ulanadi.</p>
 <div class="category">Tezkor ma’lumot</div><span class="chip">3D muhit</span><span class="chip">Drag & Drop</span><span class="chip">O‘zbek tili</span><span class="chip">Three.js</span><span class="chip">Real GLB</span></aside>
 </main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const stage=document.getElementById('stage'), scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1a2a);
 const camera=new THREE.PerspectiveCamera(45,stage.clientWidth/stage.clientHeight,.1,1000);camera.position.set(10,11,14);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
