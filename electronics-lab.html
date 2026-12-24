@@ -274,14 +274,27 @@ function select(g){selected=g;document.getElementById('properties').innerHTML=g?
 }
 function pointer(e){const r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera)}
 function removeWire(w){scene.remove(w.group);w.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});wires=wires.filter(x=>x!==w);document.getElementById('wireStatus').textContent='ROBOT TEX · Simlar: '+wires.length}
-function makeWire(a,b,color=wireColors[wireColorIndex++%wireColors.length]){
- const start=a.point.clone(),end=b.point.clone();start.y=Math.max(start.y,.22);end.y=Math.max(end.y,.22);
+function wireWorldPoint(owner,local){const p=local.clone();owner.localToWorld(p);p.y=Math.max(p.y,.22);return p}
+function drawWire(w,start,end){
+ w.group.clear();
  const mid=start.clone().add(end).multiplyScalar(.5);mid.y+=Math.max(.45,start.distanceTo(end)*.18);
  const curve=new THREE.CatmullRomCurve3([start,mid,end]);
- const group=new THREE.Group();const material=new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.18});
- group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,36,.035,8,false),material));
- for(const p of [start,end]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),new THREE.MeshStandardMaterial({color:0xc8d4dc,metalness:.7,roughness:.25}));cap.position.copy(p);group.add(cap)}
- scene.add(group);const w={group,aId:a.owner.uuid,bId:b.owner.uuid,aPoint:start.toArray(),bPoint:end.toArray(),color};wires.push(w);document.getElementById('wireStatus').textContent='ROBOT TEX · Simlar: '+wires.length;return w;
+ const material=new THREE.MeshStandardMaterial({color:w.color,roughness:.3,metalness:.18});
+ w.group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,36,.035,8,false),material));
+ for(const p of [start,end]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),new THREE.MeshStandardMaterial({color:0xc8d4dc,metalness:.7,roughness:.25}));cap.position.copy(p);w.group.add(cap)}
+ w.lastA=start.clone();w.lastB=end.clone();w.aPoint=start.toArray();w.bPoint=end.toArray();
+}
+function makeWire(a,b,color=wireColors[wireColorIndex++%wireColors.length]){
+ const aLocal=a.owner.worldToLocal(a.point.clone()),bLocal=b.owner.worldToLocal(b.point.clone());
+ const group=new THREE.Group();scene.add(group);
+ const w={group,aId:a.owner.uuid,bId:b.owner.uuid,aOwner:a.owner,bOwner:b.owner,aLocal,bLocal,aPoint:[],bPoint:[],color};
+ drawWire(w,wireWorldPoint(a.owner,aLocal),wireWorldPoint(b.owner,bLocal));wires.push(w);
+ document.getElementById('wireStatus').textContent='ROBOT TEX · Simlar: '+wires.length;return w;
+}
+function updateAttachedWires(){
+ for(const w of wires){const a=wireWorldPoint(w.aOwner,w.aLocal),b=wireWorldPoint(w.bOwner,w.bLocal);
+  if(!w.lastA||a.distanceToSquared(w.lastA)>.000001||b.distanceToSquared(w.lastB)>.000001)drawWire(w,a,b);
+ }
 }
 function handleWirePick(hit,owner){
  if(!owner){toast('Simni komponentning piniga yaqin joydan tanlang');return}
@@ -304,7 +317,7 @@ document.getElementById('newBtn').onclick=()=>{objects.forEach(o=>scene.remove(o
 document.getElementById('saveBtn').onclick=()=>{let data=objects.map(o=>({id:o.uuid,type:o.userData.type,name:o.userData.name,position:o.position.toArray(),rotation:o.rotation.toArray()}));let wireData=wires.map(w=>({from:w.aId,to:w.bId,start:w.aPoint,end:w.bPoint,color:w.color}));let blob=new Blob([JSON.stringify({project:'ROBOT TEX',components:data,wires:wireData},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='robot-tex-loyiha.json';a.click();URL.revokeObjectURL(a.href);toast('Komponentlar va simlar JSON formatida saqlandi')};
 document.getElementById('runBtn').onclick=()=>toast('Demo rejim: to‘liq elektr simulyatsiyasi keyingi bosqichda ulanadi');
 document.getElementById('search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();document.querySelectorAll('.part').forEach(p=>p.style.display=p.innerText.toLowerCase().includes(q)?'block':'none')});
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);controls.update();updateAttachedWires();renderer.render(scene,camera)}animate();
 new ResizeObserver(()=>{let w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}).observe(stage);
 makePart('arduino').position.set(-1,0,0);makePart('breadboard').position.set(3,0,0);
 </script></body></html>
